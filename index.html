@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Field Data Collector</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+        }
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script>
+        const { useState, useEffect, useRef, createElement: e } = React;
+        
+        // Icon components
+        const Plus = (props) => e('svg', {
+            className: props.className || "w-6 h-6",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M12 4v16m8-8H4"
+        }));
+        
+        const MapPin = (props) => e('svg', {
+            className: props.className || "w-5 h-5",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, 
+        e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+        }),
+        e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+        }));
+        
+        const Camera = (props) => e('svg', {
+            className: props.className || "w-5 h-5",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        },
+        e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+        }),
+        e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+        }));
+        
+        const FileText = (props) => e('svg', {
+            className: props.className || "w-16 h-16",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+        }));
+        
+        const BarChart3 = (props) => e('svg', {
+            className: props.className || "w-6 h-6",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+        }));
+        
+        const Download = (props) => e('svg', {
+            className: props.className || "w-5 h-5",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+        }));
+        
+        const Trash2 = (props) => e('svg', {
+            className: props.className || "w-4 h-4",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+        }));
+        
+        const Video = (props) => e('svg', {
+            className: props.className || "w-6 h-6",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+        }));
+        
+        const X = (props) => e('svg', {
+            className: props.className || "w-6 h-6",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M6 18L18 6M6 6l12 12"
+        }));
+        
+        const RotateCcw = (props) => e('svg', {
+            className: props.className || "w-4 h-4",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
+        }));
+        
+        const Edit3 = (props) => e('svg', {
+            className: props.className || "w-4 h-4",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24"
+        }, e('path', {
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            strokeWidth: 2,
+            d: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+        }));
+
+        const FieldDataCollector = () => {
+            const [activeTab, setActiveTab] = useState('collect');
+            const [entries, setEntries] = useState([]);
+            const [showForm, setShowForm] = useState(false);
+            const [editingEntry, setEditingEntry] = useState(null);
+            const [showCamera, setShowCamera] = useState(false);
+            const [cameraMode, setCameraMode] = useState('photo');
+            const [capturedMedia, setCapturedMedia] = useState([]);
+            const [measurements, setMeasurements] = useState([{ value: '', unit: '' }]);
+            const [isRecording, setIsRecording] = useState(false);
+            const [formData, setFormData] = useState({
+                type: 'observation',
+                title: '',
+                description: '',
+                location: '',
+                timestamp: ''
+            });
+            
+            const videoRef = useRef(null);
+            const canvasRef = useRef(null);
+            const mediaRecorderRef = useRef(null);
+            const streamRef = useRef(null);
+            const recordedChunksRef = useRef([]);
+
+            // Initialize with sample data
+            useEffect(() => {
+                const sampleEntries = [
+                    {
+                        id: 1,
+                        type: 'observation',
+                        title: 'Site inspection complete',
+                        description: 'Initial walkthrough shows good structural condition',
+                        location: '40.7128, -74.0060',
+                        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toLocaleString(),
+                        measurements: [],
+                        media: []
+                    }
+                ];
+                if (entries.length === 0) {
+                    setEntries(sampleEntries);
+                }
+            }, [entries.length]);
+
+            const handleSubmit = () => {
+                if (!formData.title.trim()) {
+                    alert('Please enter a title for this entry');
+                    return;
+                }
+                
+                const entryData = {
+                    ...formData,
+                    timestamp: editingEntry ? editingEntry.timestamp : new Date().toLocaleString(),
+                    measurements: measurements.filter(m => m.value.trim() !== ''),
+                    media: [...capturedMedia]
+                };
+
+                if (editingEntry) {
+                    const updatedEntry = { ...entryData, id: editingEntry.id };
+                    setEntries(entries.map(entry => 
+                        entry.id === editingEntry.id ? updatedEntry : entry
+                    ));
+                    setEditingEntry(null);
+                } else {
+                    const newEntry = { ...entryData, id: Date.now() };
+                    setEntries([newEntry, ...entries]);
+                }
+                
+                setFormData(prev => ({ ...prev, title: '', description: '' }));
+                setCapturedMedia([]);
+            };
+
+            const clearForm = () => {
+                setFormData({
+                    type: 'observation',
+                    title: '',
+                    description: '',
+                    location: '',
+                    timestamp: ''
+                });
+                setMeasurements([{ value: '', unit: '' }]);
+                setCapturedMedia([]);
+                setEditingEntry(null);
+            };
+
+            const startEdit = (entry) => {
+                setEditingEntry(entry);
+                setFormData({
+                    type: entry.type,
+                    title: entry.title,
+                    description: entry.description,
+                    location: entry.location || '',
+                    timestamp: entry.timestamp
+                });
+                setMeasurements(entry.measurements.length > 0 ? entry.measurements : [{ value: '', unit: '' }]);
+                setCapturedMedia(entry.media || []);
+                setShowForm(true);
+                setActiveTab('collect');
+            };
+
+            const cancelEdit = () => {
+                setEditingEntry(null);
+                clearForm();
+                setShowForm(false);
+            };
+
+            const addMeasurement = () => {
+                setMeasurements([...measurements, { value: '', unit: '' }]);
+            };
+
+            const removeMeasurement = (index) => {
+                if (measurements.length > 1) {
+                    setMeasurements(measurements.filter((_, i) => i !== index));
+                }
+            };
+
+            const updateMeasurement = (index, field, value) => {
+                const updated = measurements.map((measurement, i) => 
+                    i === index ? { ...measurement, [field]: value } : measurement
+                );
+                setMeasurements(updated);
+            };
+
+            const startCamera = async (mode) => {
+                setCameraMode(mode);
+                setShowCamera(true);
+                
+                try {
+                    const constraints = {
+                        video: { 
+                            facingMode: 'environment',
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        },
+                        audio: mode === 'video'
+                    };
+                    
+                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    streamRef.current = stream;
+                    
+                    if (videoRef.current) {
+                        videoRef.current.srcObject = stream;
+                    }
+                } catch (error) {
+                    console.error('Error accessing camera:', error);
+                    alert('Cannot access camera. Please check permissions.');
+                    setShowCamera(false);
+                }
+            };
+
+            const stopCamera = () => {
+                if (streamRef.current) {
+                    streamRef.current.getTracks().forEach(track => track.stop());
+                    streamRef.current = null;
+                }
+                if (isRecording) {
+                    stopVideoRecording();
+                }
+                setShowCamera(false);
+            };
+
+            const capturePhoto = () => {
+                if (videoRef.current && canvasRef.current) {
+                    const canvas = canvasRef.current;
+                    const video = videoRef.current;
+                    
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(video, 0, 0);
+                    
+                    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                    const mediaItem = {
+                        id: Date.now(),
+                        type: 'photo',
+                        data: imageData,
+                        timestamp: new Date().toLocaleString()
+                    };
+                    
+                    setCapturedMedia(prev => [...prev, mediaItem]);
+                    stopCamera();
+                }
+            };
+
+            const startVideoRecording = () => {
+                if (streamRef.current && !isRecording) {
+                    recordedChunksRef.current = [];
+                    
+                    try {
+                        const mediaRecorder = new MediaRecorder(streamRef.current, {
+                            mimeType: 'video/webm;codecs=vp9'
+                        });
+                        
+                        mediaRecorder.ondataavailable = (event) => {
+                            if (event.data && event.data.size > 0) {
+                                recordedChunksRef.current.push(event.data);
+                            }
+                        };
+                        
+                        mediaRecorder.onstop = () => {
+                            const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+                            const videoUrl = URL.createObjectURL(blob);
+                            const mediaItem = {
+                                id: Date.now(),
+                                type: 'video',
+                                data: videoUrl,
+                                timestamp: new Date().toLocaleString()
+                            };
+                            
+                            setCapturedMedia(prev => [...prev, mediaItem]);
+                            setIsRecording(false);
+                        };
+                        
+                        mediaRecorder.onerror = (event) => {
+                            console.error('MediaRecorder error:', event);
+                            setIsRecording(false);
+                        };
+                        
+                        mediaRecorderRef.current = mediaRecorder;
+                        mediaRecorder.start(100);
+                        setIsRecording(true);
+                    } catch (error) {
+                        console.error('Error starting video recording:', error);
+                        alert('Video recording not supported on this device');
+                    }
+                }
+            };
+
+            const stopVideoRecording = () => {
+                if (mediaRecorderRef.current && isRecording) {
+                    mediaRecorderRef.current.stop();
+                    setIsRecording(false);
+                }
+            };
+
+            const removeMedia = (id) => {
+                setCapturedMedia(capturedMedia.filter(item => item.id !== id));
+            };
+
+            const deleteEntry = (id) => {
+                if (window.confirm('Are you sure you want to delete this entry?')) {
+                    setEntries(entries.filter(entry => entry.id !== id));
+                }
+            };
+
+            const generateReport = () => {
+                const reportData = {
+                    projectTitle: 'Field Data Collection Report',
+                    generatedAt: new Date().toLocaleString(),
+                    totalEntries: entries.length,
+                    summary: generateAISummary(),
+                    entries: entries
+                };
+                
+                const reportText = `
+FIELD DATA COLLECTION REPORT
+Generated: ${reportData.generatedAt}
+Total Entries: ${reportData.totalEntries}
+
+SUMMARY:
+${reportData.summary}
+
+DETAILED ENTRIES:
+${entries.map((entry, index) => `
+${index + 1}. ${entry.title}
+   Type: ${entry.type}
+   ${entry.measurements && entry.measurements.length > 0 ? `Measurements: ${entry.measurements.map(m => `${m.value} ${m.unit}`).join(', ')}` : ''}
+   Location: ${entry.location || 'Not specified'}
+   Time: ${entry.timestamp}
+   Media: ${entry.media ? entry.media.length : 0} items
+   Notes: ${entry.description}
+   ---
+`).join('')}
+                `.trim();
+
+                const blob = new Blob([reportText], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `field-report-${new Date().toISOString().split('T')[0]}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+
+            const generateAISummary = () => {
+                if (entries.length === 0) return 'No data collected yet.';
+                
+                const types = [...new Set(entries.map(e => e.type))];
+                const locations = [...new Set(entries.map(e => e.location).filter(Boolean))];
+                const totalMeasurements = entries.reduce((acc, e) => acc + (e.measurements ? e.measurements.length : 0), 0);
+                const totalMedia = entries.reduce((acc, e) => acc + (e.media ? e.media.length : 0), 0);
+                
+                let summary = `Field data collection completed with ${entries.length} total entries. `;
+                
+                if (types.length > 1) {
+                    summary += `Data types include: ${types.join(', ')}. `;
+                }
+                
+                if (totalMeasurements > 0) {
+                    summary += `${totalMeasurements} quantitative measurements recorded. `;
+                }
+                
+                if (totalMedia > 0) {
+                    summary += `${totalMedia} media files captured. `;
+                }
+                
+                if (locations.length > 0) {
+                    summary += `Data collected across ${locations.length} location${locations.length > 1 ? 's' : ''}: ${locations.slice(0, 3).join(', ')}${locations.length > 3 ? '...' : ''}. `;
+                }
+                
+                const recentEntries = entries.slice(0, 3);
+                summary += `Recent findings include: ${recentEntries.map(e => e.title).join(', ')}.`;
+                
+                return summary;
+            };
+
+            const getLocationInfo = () => {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const coords = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
+                            setFormData(prev => ({ ...prev, location: coords }));
+                        },
+                        (error) => {
+                            console.error('Error getting location:', error);
+                            alert('Unable to get location. Please check permissions.');
+                        }
+                    );
+                } else {
+                    alert('Geolocation is not supported by this browser.');
+                }
+            };
+
+            return e('div', { className: 'min-h-screen bg-gray-50' },
+                // Header
+                e('div', { className: 'bg-blue-600 text-white p-4 shadow-lg' },
+                    e('h1', { className: 'text-xl font-bold' }, 'Field Data Collector'),
+                    e('p', { className: 'text-blue-100 text-sm' }, 'Simple offline data collection')
+                ),
+
+                // Navigation
+                e('div', { className: 'bg-white border-b border-gray-200' },
+                    e('div', { className: 'flex' },
+                        e('button', {
+                            onClick: () => setActiveTab('collect'),
+                            className: `flex-1 py-3 px-4 text-center font-medium ${
+                                activeTab === 'collect' 
+                                    ? 'text-blue-600 border-b-2 border-blue-600' 
+                                    : 'text-gray-500'
+                            }`
+                        }, 'Collect Data'),
+                        e('button', {
+                            onClick: () => setActiveTab('view'),
+                            className: `flex-1 py-3 px-4 text-center font-medium ${
+                                activeTab === 'view' 
+                                    ? 'text-blue-600 border-b-2 border-blue-600' 
+                                    : 'text-gray-500'
+                            }`
+                        }, `View Data (${entries.length})`),
+                        e('button', {
+                            onClick: () => setActiveTab('reports'),
+                            className: `flex-1 py-3 px-4 text-center font-medium ${
+                                activeTab === 'reports' 
+                                    ? 'text-blue-600 border-b-2 border-blue-600' 
+                                    : 'text-gray-500'
+                            }`
+                        }, 'Reports')
+                    )
+                ),
+
+                // Content
+                e('div', { className: 'p-4 pb-16' },
+                    activeTab === 'collect' && e('div', { className: 'space-y-4' },
+                        !showForm ? 
+                            e('button', {
+                                onClick: () => setShowForm(true),
+                                className: 'w-full bg-blue-600 text-white py-4 px-6 rounded-lg flex items-center justify-center space-x-2 text-lg font-medium hover:bg-blue-700'
+                            },
+                                e(Plus, { className: 'w-6 h-6' }),
+                                e('span', null, 'Add New Data Entry')
+                            ) :
+                            e('div', { className: 'bg-white rounded-lg shadow-md p-6' },
+                                e('div', { className: 'flex justify-between items-center mb-4' },
+                                    e('h2', { className: 'text-lg font-semibold' },
+                                        editingEntry ? 'Edit Data Entry' : 'Data Entry Form'
+                                    ),
+                                    e('div', { className: 'flex space-x-2' },
+                                        editingEntry && e('button', {
+                                            onClick: cancelEdit,
+                                            className: 'text-gray-500 hover:text-gray-700 flex items-center space-x-1'
+                                        },
+                                            e(X, { className: 'w-4 h-4' }),
+                                            e('span', { className: 'text-sm' }, 'Cancel')
+                                        ),
+                                        e('button', {
+                                            onClick: clearForm,
+                                            className: 'text-gray-500 hover:text-gray-700 flex items-center space-x-1'
+                                        },
+                                            e(RotateCcw, { className: 'w-4 h-4' }),
+                                            e('span', { className: 'text-sm' }, 'Clear')
+                                        )
+                                    )
+                                ),
+                                
+                                e('div', { className: 'space-y-4' },
+                                    // Data Type
+                                    e('div', null,
+                                        e('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Data Type'),
+                                        e('select', {
+                                            value: formData.type,
+                                            onChange: (e) => setFormData(prev => ({ ...prev, type: e.target.value })),
+                                            className: 'w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                                        },
+                                            e('option', { value: 'observation' }, 'Observation'),
+                                            e('option', { value: 'measurement' }, 'Measurement'),
+                                            e('option', { value: 'photo' }, 'Photo Documentation'),
+                                            e('option', { value: 'sample' }, 'Sample Collection'),
+                                            e('option', { value: 'issue' }, 'Issue/Problem')
+                                        )
+                                    ),
+
+                                    // Title
+                                    e('div', null,
+                                        e('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Title *'),
+                                        e('input', {
+                                            type: 'text',
+                                            value: formData.title,
+                                            onChange: (e) => setFormData(prev => ({ ...prev, title: e.target.value })),
+                                            className: 'w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                                            placeholder: 'Brief title for this entry'
+                                        })
+                                    ),
+
+                                    // Measurements (conditional)
+                                    (formData.type === 'measurement' || formData.type === 'sample') && e('div', null,
+                                        e('div', { className: 'flex justify-between items-center mb-2' },
+                                            e('label', { className: 'block text-sm font-medium text-gray-700' }, 'Measurements'),
+                                            e('button', {
+                                                onClick: addMeasurement,
+                                                className: 'text-blue-600 hover:text-blue-800 text-sm flex items-center'
+                                            },
+                                                e(Plus, { className: 'w-4 h-4 mr-1' }),
+                                                'Add More'
+                                            )
+                                        ),
+                                        
+                                        e('div', { className: 'space-y-2' },
+                                            measurements.map((measurement, index) =>
+                                                e('div', { key: index, className: 'flex items-center space-x-2' },
+                                                    e('input', {
+                                                        type: 'text',
+                                                        value: measurement.value,
+                                                        onChange: (e) => updateMeasurement(index, 'value', e.target.value),
+                                                        className: 'flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                                                        placeholder: 'Value (e.g., 25.4)'
+                                                    }),
+                                                    e('input', {
+                                                        type: 'text',
+                                                        value: measurement.unit,
+                                                        onChange: (e) => updateMeasurement(index, 'unit', e.target.value),
+                                                        className: 'w-24 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                                                        placeholder: 'Unit'
+                                                    }),
+                                                    measurements.length > 1 && e('button', {
+                                                        onClick: () => removeMeasurement(index),
+                                                        className: 'text-red-500 hover:text-red-700 p-2'
+                                                    }, e(X, { className: 'w-4 h-4' }))
+                                                )
+                                            )
+                                        )
+                                    ),
+
+                                    // Description
+                                    e('div', null,
+                                        e('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Description'),
+                                        e('textarea', {
+                                            value: formData.description,
+                                            onChange: (e) => setFormData(prev => ({ ...prev, description: e.target.value })),
+                                            rows: 3,
+                                            className: 'w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                                            placeholder: 'Detailed notes and observations'
+                                        })
+                                    ),
+
+                                    // Photos & Videos
+                                    e('div', null,
+                                        e('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Photos & Videos'),
+                                        e('div', { className: 'flex space-x-2 mb-3' },
+                                            e('button', {
+                                                onClick: () => startCamera('photo'),
+                                                className: 'flex-1 bg-blue-100 text-blue-700 py-2 px-4 rounded-lg flex items-center justify-center space-x-2 hover:bg-blue-200'
+                                            },
+                                                e(Camera, { className: 'w-4 h-4' }),
+                                                e('span', null, 'Photo')
+                                            ),
+                                            e('button', {
+                                                onClick: () => startCamera('video'),
+                                                className: 'flex-1 bg-red-100 text-red-700 py-2 px-4 rounded-lg flex items-center justify-center space-x-2 hover:bg-red-200'
+                                            },
+                                                e(Video, { className: 'w-4 h-4' }),
+                                                e('span', null, 'Video')
+                                            )
+                                        ),
+                                        
+                                        capturedMedia.length > 0 && e('div', { className: 'grid grid-cols-2 gap-2' },
+                                            capturedMedia.map((item) =>
+                                                e('div', { key: item.id, className: 'relative bg-gray-100 rounded-lg p-2' },
+                                                    e('div', { className: 'flex justify-between items-center mb-1' },
+                                                        e('span', { className: 'text-xs text-gray-600 capitalize' }, item.type),
+                                                        e('button', {
+                                                            onClick: () => removeMedia(item.id),
+                                                            className: 'text-red-500 hover:text-red-700'
+                                                        }, e(X, { className: 'w-3 h-3' }))
+                                                    ),
+                                                    item.type === 'photo' ? 
+                                                        e('img', { 
+                                                            src: item.data,
+                                                            alt: 'Captured',
+                                                            className: 'w-full h-16 object-cover rounded'
+                                                        }) :
+                                                        e('div', { className: 'w-full h-16 bg-gray-300 rounded flex items-center justify-center' },
+                                                            e(Video, { className: 'w-6 h-6 text-gray-600' })
+                                                        ),
+                                                    e('p', { className: 'text-xs text-gray-500 mt-1' }, item.timestamp)
+                                                )
+                                            )
+                                        )
+                                    ),
+
+                                    // Location
+                                    e('div', null,
+                                        e('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Location'),
+                                        e('div', { className: 'flex space-x-2' },
+                                            e('input', {
+                                                type: 'text',
+                                                value: formData.location,
+                                                onChange: (e) => setFormData(prev => ({ ...prev, location: e.target.value })),
+                                                className: 'flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                                                placeholder: 'Location or coordinates'
+                                            }),
+                                            e('button', {
+                                                onClick: getLocationInfo,
+                                                className: 'px-4 py-3 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200'
+                                            }, e(MapPin, { className: 'w-5 h-5' }))
+                                        )
+                                    ),
+
+                                    // Submit buttons
+                                    e('div', { className: 'flex space-x-3 pt-4' },
+                                        e('button', {
+                                            onClick: handleSubmit,
+                                            className: 'flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700'
+                                        }, editingEntry ? 'Update Entry' : 'Save Entry'),
+                                        e('button', {
+                                            onClick: editingEntry ? cancelEdit : () => setShowForm(false),
+                                            className: 'px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50'
+                                        }, editingEntry ? 'Cancel' : 'Close')
+                                    )
+                                )
+                            ),
+
+                        // Camera Modal
+                        showCamera && e('div', { className: 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50' },
+                            e('div', { className: 'bg-white rounded-lg p-4 max-w-md w-full mx-4' },
+                                e('div', { className: 'flex justify-between items-center mb-4' },
+                                    e('h3', { className: 'text-lg font-semibold' },
+                                        cameraMode === 'photo' ? 'Take Photo' : 'Record Video'
+                                    ),
+                                    e('button', {
+                                        onClick: stopCamera,
+                                        className: 'text-gray-500 hover:text-gray-700'
+                                    }, e(X, { className: 'w-6 h-6' }))
+                                ),
+                                
+                                e('div', { className: 'relative' },
+                                    e('video', {
+                                        ref: videoRef,
+                                        autoPlay: true,
+                                        playsInline: true,
+                                        muted: true,
+                                        className: 'w-full rounded-lg bg-gray-900',
+                                        style: { maxHeight: '300px' }
+                                    }),
+                                    
+                                    e('div', { className: 'flex justify-center mt-4 space-x-4' },
+                                        cameraMode === 'photo' ?
+                                            e('button', {
+                                                onClick: capturePhoto,
+                                                className: 'bg-blue-600 text-white px-6 py-3 rounded-lg flex items-center space-x-2 hover:bg-blue-700'
+                                            },
+                                                e(Camera, { className: 'w-5 h-5' }),
+                                                e('span', null, 'Capture')
+                                            ) :
+                                            !isRecording ?
+                                                e('button', {
+                                                    onClick: startVideoRecording,
+                                                    className: 'bg-red-600 text-white px-6 py-3 rounded-lg flex items-center space-x-2 hover:bg-red-700'
+                                                },
+                                                    e(Video, { className: 'w-5 h-5' }),
+                                                    e('span', null, 'Start Recording')
+                                                ) :
+                                                e('button', {
+                                                    onClick: stopVideoRecording,
+                                                    className: 'bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 animate-pulse'
+                                                }, e('span', null, '● Stop Recording'))
+                                    )
+                                )
+                            )
+                        ),
+
+                        e('canvas', { ref: canvasRef, style: { display: 'none' } }),
+
+                        // Recent Entries
+                        entries.length > 0 && !showForm && e('div', { className: 'bg-white rounded-lg shadow-md p-4' },
+                            e('h3', { className: 'font-medium text-gray-900 mb-2' }, 'Recent Entries'),
+                            e('div', { className: 'space-y-2' },
+                                entries.slice(0, 3).map((entry) =>
+                                    e('div', { key: entry.id, className: 'p-3 bg-gray-50 rounded-lg' },
+                                        e('div', { className: 'flex justify-between items-start' },
+                                            e('div', null,
+                                                e('h4', { className: 'font-medium text-sm' }, entry.title),
+                                                e('p', { className: 'text-xs text-gray-500' }, entry.timestamp)
+                                            ),
+                                            e('span', { className: 'text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded' }, entry.type)
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    ),
+
+                    // View Data Tab
+                    activeTab === 'view' && e('div', { className: 'space-y-4' },
+                        entries.length === 0 ?
+                            e('div', { className: 'text-center py-12 text-gray-500' },
+                                e(FileText, { className: 'w-16 h-16 mx-auto mb-4 text-gray-300' }),
+                                e('p', { className: 'text-lg' }, 'No data collected yet'),
+                                e('p', { className: 'text-sm' }, 'Switch to Collect Data to get started')
+                            ) :
+                            entries.map((entry) =>
+                                e('div', { key: entry.id, className: 'bg-white rounded-lg shadow-md p-4' },
+                                    e('div', { className: 'flex justify-between items-start mb-3' },
+                                        e('div', null,
+                                            e('h3', { className: 'font-medium text-lg' }, entry.title),
+                                            e('div', { className: 'flex items-center space-x-3 text-sm text-gray-500 mt-1' },
+                                                e('span', { className: 'bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs' }, entry.type),
+                                                e('span', null, entry.timestamp)
+                                            )
+                                        ),
+                                        e('div', { className: 'flex space-x-2' },
+                                            e('button', {
+                                                onClick: () => startEdit(entry),
+                                                className: 'text-blue-500 hover:text-blue-700 p-1',
+                                                title: 'Edit entry'
+                                            }, e(Edit3, { className: 'w-4 h-4' })),
+                                            e('button', {
+                                                onClick: () => deleteEntry(entry.id),
+                                                className: 'text-red-500 hover:text-red-700 p-1',
+                                                title: 'Delete entry'
+                                            }, e(Trash2, { className: 'w-4 h-4' }))
+                                        )
+                                    ),
+                                    
+                                    // Measurements
+                                    entry.measurements && entry.measurements.length > 0 && e('div', { className: 'mb-2' },
+                                        e('span', { className: 'font-medium text-sm' }, 'Measurements: '),
+                                        e('div', { className: 'space-y-1 mt-1' },
+                                            entry.measurements.map((measurement, index) =>
+                                                e('div', { 
+                                                    key: index, 
+                                                    className: 'text-sm bg-blue-50 px-2 py-1 rounded inline-block mr-2' 
+                                                }, `${measurement.value} ${measurement.unit}`)
+                                            )
+                                        )
+                                    ),
+                                    
+                                    // Media
+                                    entry.media && entry.media.length > 0 && e('div', { className: 'mb-2' },
+                                        e('span', { className: 'font-medium text-sm' }, `Media (${entry.media.length}): `),
+                                        e('div', { className: 'grid grid-cols-3 gap-2 mt-2' },
+                                            entry.media.map((item) =>
+                                                e('div', { key: item.id, className: 'relative' },
+                                                    item.type === 'photo' ?
+                                                        e('img', { 
+                                                            src: item.data,
+                                                            alt: 'Entry media',
+                                                            className: 'w-full h-16 object-cover rounded border'
+                                                        }) :
+                                                        e('div', { className: 'w-full h-16 bg-gray-200 rounded border flex items-center justify-center' },
+                                                            e(Video, { className: 'w-6 h-6 text-gray-600' })
+                                                        ),
+                                                    e('div', { className: 'absolute top-1 right-1 bg-black bg-opacity-50 text-white text-xs px-1 rounded' }, item.type)
+                                                )
+                                            )
+                                        )
+                                    ),
+                                    
+                                    // Location
+                                    entry.location && e('div', { className: 'mb-2 flex items-center' },
+                                        e(MapPin, { className: 'w-4 h-4 text-gray-400 mr-1' }),
+                                        e('span', { className: 'text-sm text-gray-600' }, entry.location)
+                                    ),
+                                    
+                                    // Description
+                                    entry.description && e('p', { className: 'text-gray-700 text-sm bg-gray-50 p-3 rounded' }, entry.description)
+                                )
+                            )
+                    ),
+
+                    // Reports Tab
+                    activeTab === 'reports' && e('div', { className: 'space-y-4' },
+                        e('div', { className: 'bg-white rounded-lg shadow-md p-6' },
+                            e('div', { className: 'flex items-center mb-4' },
+                                e(BarChart3, { className: 'w-6 h-6 text-blue-600 mr-3' }),
+                                e('h2', { className: 'text-xl font-bold' }, 'AI-Powered Report')
+                            ),
+                            
+                            e('div', { className: 'space-y-4' },
+                                e('div', { className: 'grid grid-cols-2 gap-4' },
+                                    e('div', { className: 'bg-blue-50 p-4 rounded-lg' },
+                                        e('h3', { className: 'font-medium text-blue-900' }, 'Total Entries'),
+                                        e('p', { className: 'text-2xl font-bold text-blue-600' }, entries.length.toString())
+                                    ),
+                                    e('div', { className: 'bg-green-50 p-4 rounded-lg' },
+                                        e('h3', { className: 'font-medium text-green-900' }, 'Data Types'),
+                                        e('p', { className: 'text-2xl font-bold text-green-600' }, 
+                                            [...new Set(entries.map(e => e.type))].length.toString()
+                                        )
+                                    )
+                                ),
+
+                                e('div', { className: 'bg-gray-50 p-4 rounded-lg' },
+                                    e('h3', { className: 'font-medium text-gray-900 mb-2' }, 'AI Summary'),
+                                    e('p', { className: 'text-gray-700 text-sm leading-relaxed' }, generateAISummary())
+                                ),
+
+                                e('button', {
+                                    onClick: generateReport,
+                                    disabled: entries.length === 0,
+                                    className: 'w-full bg-green-600 text-white py-3 px-4 rounded-lg flex items-center justify-center space-x-2 font-medium hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed'
+                                },
+                                    e(Download, { className: 'w-5 h-5' }),
+                                    e('span', null, 'Download Full Report')
+                                )
+                            )
+                        ),
+
+                        entries.length > 0 && e('div', { className: 'bg-white rounded-lg shadow-md p-6' },
+                            e('h3', { className: 'font-medium text-gray-900 mb-4' }, 'Data Breakdown'),
+                            e('div', { className: 'space-y-3' },
+                                [...new Set(entries.map(entry => entry.type))].map(type => {
+                                    const count = entries.filter(entry => entry.type === type).length;
+                                    const percentage = (count / entries.length * 100).toFixed(1);
+                                    return e('div', { key: type, className: 'flex items-center justify-between' },
+                                        e('span', { className: 'capitalize text-sm' }, type),
+                                        e('div', { className: 'flex items-center space-x-3' },
+                                            e('div', { className: 'w-24 bg-gray-200 rounded-full h-2' },
+                                                e('div', { 
+                                                    className: 'bg-blue-600 h-2 rounded-full',
+                                                    style: { width: `${percentage}%` }
+                                                })
+                                            ),
+                                            e('span', { className: 'text-sm font-medium w-16 text-right' },
+                                                `${count} (${percentage}%)`
+                                            )
+                                        )
+                                    );
+                                })
+                            )
+                        )
+                    )
+                )
+            );
+        };
+
+        ReactDOM.render(React.createElement(FieldDataCollector), document.getElementById('root'));
+    </script>
+</body>
+</html>
